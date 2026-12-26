@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masti Brothers TV — Admin</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">Masti Brothers <b>TV</b> — Admin</a><a class="subscribe" href="index.html">View Site</a></header>
+<main class="admin-main">
+<h1>Admin Panel</h1>
+<p id="setupWarning" class="empty" hidden>Supabase abhi connect nahi hua. Pehle config.js mein Project URL aur anon public key set karein.</p>
+<form id="loginForm" class="video-card" style="padding:18px">
+<h2>Admin Login</h2>
+<p><input id="email" type="email" required autocomplete="username" placeholder="Admin email" style="padding:12px;width:100%"></p>
+<p><input id="password" type="password" required autocomplete="current-password" placeholder="Password" style="padding:12px;width:100%"></p>
+<button class="subscribe" type="submit">Login</button><p id="loginStatus" role="status"></p>
+</form>
+<section id="manager" hidden>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2>Manage Videos</h2><button id="logoutBtn" type="button">Logout</button></div>
+<form id="videoForm" class="video-card" style="padding:18px">
+<input id="videoId" type="hidden">
+<p><label for="title">Video title</label><input id="title" required maxlength="160" placeholder="Video title" style="padding:12px;width:100%"></p>
+<p><label for="description">Description</label><textarea id="description" rows="3" maxlength="3000" placeholder="Video description" style="padding:12px;width:100%"></textarea></p>
+<p><label for="category">Category</label><select id="category" style="padding:12px"><option>Videos</option><option>Shorts</option></select></p>
+<p><label for="sourceType">Video source</label><select id="sourceType" style="padding:12px"><option value="file">Upload video file</option><option value="youtube">YouTube URL</option></select></p>
+<div id="fileFields">
+<p><label for="videoFile">Video file (MP4, WebM, MOV; max 100 MB)</label><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime"></p>
+<p><label for="thumbFile">Thumbnail (optional)</label><input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp"></p>
+</div>
+<div id="youtubeFields" hidden>
+<p><label for="youtubeUrl">YouTube video URL</label><input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." style="padding:12px;width:100%"></p>
+<p><label for="ytThumbFile">Thumbnail (optional)</label><input id="ytThumbFile" type="file" accept="image/jpeg,image/png,image/webp"></p>
+</div>
+<p><label><input id="published" type="checkbox" checked> Publish on public homepage</label></p>
+<button id="saveBtn" class="subscribe" type="submit">Publish Video</button>
+<button id="cancelEdit" type="button" hidden>Cancel edit</button>
+<p id="saveStatus" role="status"></p>
+</form>
+<h2>Current videos</h2><div id="adminList"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body></html>

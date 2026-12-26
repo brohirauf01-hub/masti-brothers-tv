@@ -1,0 +1,29 @@
+const $=s=>document.querySelector(s),cfg=window.MASTI_CONFIG||{};
+const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.includes('PASTE_')&&!cfg.SUPABASE_ANON_KEY.includes('PASTE_');
+const sb=configured&&window.supabase?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+let currentUser=null,allVideos=[];
+if(!sb){$('#setupWarning').hidden=false;$('#loginForm').querySelector('button').disabled=true;}
+function msg(id,t){$(id).textContent=t;}
+function safe(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function getYtId(url=''){try{let u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.searchParams.get('v'))return u.searchParams.get('v');let m=u.pathname.match(/\/embed\/([^/]+)/);return m?m[1]:''}catch{return ''}}
+async function uploadFile(file,folder){if(!file)return null;const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path=`${folder}/${crypto.randomUUID()}.${ext}`;const {error}=await sb.storage.from('mbtv-media').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw error;return sb.storage.from('mbtv-media').getPublicUrl(path).data.publicUrl;}
+async function loadAdmin(){const {data,error}=await sb.from('videos').select('*').order('created_at',{ascending:false});if(error){msg('#saveStatus',error.message);return;}allVideos=data||[];$('#adminList').innerHTML=allVideos.map(v=>`<article class="admin-item"><div><b>${safe(v.title)}</b><small>${safe(v.category)} · ${v.published?'Published':'Draft'} · ${v.youtube_id?'YouTube':'Uploaded file'}</small></div><div class="admin-actions"><button data-edit="${v.id}">Edit</button><button data-delete="${v.id}">Delete</button></div></article>`).join('')||'<p>No videos added yet.</p>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editVideo(b.dataset.edit));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteVideo(b.dataset.delete));}
+function editVideo(id){const v=allVideos.find(x=>x.id===id);if(!v)return;$('#videoId').value=v.id;$('#title').value=v.title;$('#description').value=v.description||'';$('#category').value=v.category;$('#published').checked=v.published;$('#sourceType').value=v.youtube_id?'youtube':'file';toggleSource();$('#youtubeUrl').value=v.youtube_id?`https://www.youtube.com/watch?v=${v.youtube_id}`:'';$('#saveBtn').textContent='Save Changes';$('#cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
+async function deleteVideo(id){if(!confirm('Is video ko delete karna hai?'))return;const {error}=await sb.from('videos').delete().eq('id',id);if(error){msg('#saveStatus',error.message);return;}await loadAdmin();}
+function resetForm(){$('#videoForm').reset();$('#videoId').value='';$('#saveBtn').textContent='Publish Video';$('#cancelEdit').hidden=true;toggleSource();}
+function toggleSource(){const yt=$('#sourceType').value==='youtube';$('#fileFields').hidden=yt;$('#youtubeFields').hidden=!yt;}
+$('#sourceType').onchange=toggleSource;$('#cancelEdit').onclick=resetForm;
+$('#loginForm').onsubmit=async e=>{e.preventDefault();if(!sb)return;msg('#loginStatus','Signing in…');const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});if(error){msg('#loginStatus',error.message);return;}currentUser=data.user;$('#loginForm').hidden=true;$('#manager').hidden=false;await loadAdmin();};
+$('#logoutBtn').onclick=async()=>{await sb.auth.signOut();currentUser=null;$('#manager').hidden=true;$('#loginForm').hidden=false;};
+$('#videoForm').onsubmit=async e=>{e.preventDefault();if(!sb||!currentUser)return;const btn=$('#saveBtn');btn.disabled=true;msg('#saveStatus','Uploading… Please wait.');try{
+ const editing=!!$('#videoId').value;const id=$('#videoId').value||crypto.randomUUID();const isYt=$('#sourceType').value==='youtube';let video_url=null,youtube_id=null,thumbnail_url=null;
+ const old=allVideos.find(v=>v.id===id);
+ if(isYt){youtube_id=getYtId($('#youtubeUrl').value);if(!youtube_id)throw new Error('Valid YouTube URL enter karein.');}
+ else {const f=$('#videoFile').files[0];if(f){if(!['video/mp4','video/webm','video/quicktime'].includes(f.type))throw new Error('MP4, WebM ya MOV video select karein.');if(f.size>100*1024*1024)throw new Error('File 100 MB se chhoti honi chahiye.');video_url=await uploadFile(f,'videos');}else video_url=old?.video_url||null;if(!video_url)throw new Error('Video file select karein.');}
+ const thumb=$('#sourceType').value==='youtube'?$('#ytThumbFile').files[0]:$('#thumbFile').files[0];if(thumb)thumbnail_url=await uploadFile(thumb,'thumbnails');else thumbnail_url=old?.thumbnail_url||null;
+ const payload={id,title:$('#title').value.trim(),description:$('#description').value.trim(),category:$('#category').value,published:$('#published').checked,video_url,youtube_id,thumbnail_url};
+ const {error}=editing?await sb.from('videos').update(payload).eq('id',id):await sb.from('videos').insert(payload);if(error)throw error;
+ msg('#saveStatus','Video save ho gayi! Website refresh karein.');resetForm();await loadAdmin();
+ }catch(err){msg('#saveStatus',err.message||'Upload failed.');}finally{btn.disabled=false;}};
+async function restore(){if(!sb)return;const {data}=await sb.auth.getSession();if(data.session){currentUser=data.session.user;$('#loginForm').hidden=true;$('#manager').hidden=false;await loadAdmin();}}
+restore();

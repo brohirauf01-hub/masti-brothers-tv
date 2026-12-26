@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Watch Masti Brothers videos and Shorts.">
+<title>Masti Brothers TV</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="assets/channel-logo.svg" alt="Masti Brothers logo"><span>Masti Brothers <b>TV</b></span></a>
+  <div class="actions"><button id="themeBtn" aria-label="Toggle dark mode">☾</button><a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">Subscribe</a></div>
+</header>
+<section class="hero"><div><p class="eyebrow">WELCOME TO</p><h1>Masti Brothers TV</h1><p>Videos, Shorts aur entertainment — sab aik jagah.</p><a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">Visit YouTube Channel</a></div><img class="hero-logo" src="assets/channel-logo.svg" alt=""></section>
+<nav class="tabs" aria-label="Video categories"><button class="active" data-cat="All">All</button><button data-cat="Videos">Videos</button><button data-cat="Shorts">Shorts</button></nav>
+<section class="tools"><input id="search" placeholder="Search videos..." aria-label="Search videos"><a href="admin.html">Admin</a></section>
+<main><div id="videoGrid" class="grid"><p class="empty">Abhi videos add nahi ki gayi. Admin page se YouTube video add karein.</p></div></main>
+<footer><p>© <span id="year"></span> Masti Brothers TV</p><div><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+<div id="playerModal" class="modal" aria-hidden="true"><div class="modal-box"><button id="closePlayer" class="close">✕</button><div id="youtubeFrame" class="frame"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>
