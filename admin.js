@@ -4,210 +4,356 @@ const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.incl
 const sb=configured&&window.supabase?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
 let currentUser=null,allVideos=[];
 
-if(!sb){$('#setupWarning').hidden=false;$('#loginForm').querySelector('button').disabled=true;}
+if(!sb){
+ $('#setupWarning').hidden=false;
+ $('#loginForm').querySelector('button').disabled=true;
+}
 
 function msg(id,t){$(id).textContent=t;}
 function safe(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function getYtId(url=''){
-try{
-let u=new URL(url);
-if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);
-if(u.searchParams.get('v'))return u.searchParams.get('v');
-let m=u.pathname.match(/\/embed\/([^/]+)/);
-return m?m[1]:'';
-}catch{return '';}
+ try{
+  let u=new URL(url);
+  if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);
+  if(u.searchParams.get('v'))return u.searchParams.get('v');
+  let m=u.pathname.match(/\/embed\/([^/]+)/);
+  return m?m[1]:'';
+ }catch{return '';}
 }
 
 async function uploadFile(file,folder){
-if(!file)return null;
+ if(!file)return null;
 
-const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
 
-const {data,error}=await sb.functions.invoke('mbtv-b2-upload',{
-body:{
-action:'prepare-upload',
-folder,
-extension:ext
-}
-});
+ const {data,error}=await sb.functions.invoke('mbtv-b2-upload',{
+  body:{
+   action:'prepare-upload',
+   folder,
+   extension:ext
+  }
+ });
 
-if(error)throw error;
-if(!data?.uploadUrl||!data?.fileName||!data?.authorizationToken){
-throw new Error('B2 upload preparation failed');
-}
+ if(error)throw error;
+ if(!data?.uploadUrl||!data?.fileName||!data?.authorizationToken){
+  throw new Error('B2 upload preparation failed');
+ }
 
-const response=await fetch(data.uploadUrl,{
-method:'POST',
-headers:{
-Authorization:data.authorizationToken,
-'X-Bz-File-Name':encodeURIComponent(data.fileName),
-'Content-Type':file.type||'application/octet-stream',
-'X-Bz-Content-Sha1':'do_not_verify'
-},
-body:file
-});
+ const response=await fetch(data.uploadUrl,{
+  method:'POST',
+  headers:{
+   Authorization:data.authorizationToken,
+   'X-Bz-File-Name':encodeURIComponent(data.fileName),
+   'Content-Type':file.type||'application/octet-stream',
+   'X-Bz-Content-Sha1':'do_not_verify'
+  },
+  body:file
+ });
 
-if(!response.ok)throw new Error('Backblaze upload failed');
+ if(!response.ok)throw new Error('Backblaze upload failed');
 
-return 'b2:'+data.fileName;
+ return 'b2:'+data.fileName;
 }
 
 async function loadAdmin(){
-const {data,error}=await sb.from('videos').select('*').order('created_at',{ascending:false});
-if(error){msg('#saveStatus',error.message);return;}
-allVideos=data||[];
+ const {data,error}=await sb.from('videos').select('*').order('created_at',{ascending:false});
+ if(error){msg('#saveStatus',error.message);return;}
+ allVideos=data||[];
 
-$('#adminList').innerHTML=allVideos.map(v=>`
-<article class="admin-item">
-<div><b>${safe(v.title)}</b>
-<small>${safe(v.category)} · ${v.published?'Published':'Draft'} · ${v.youtube_id?'YouTube':'Uploaded file'}</small></div>
-<div class="admin-actions">
-<button data-edit="${v.id}">Edit</button>
-<button data-delete="${v.id}">Delete</button>
-</div>
-</article>`).join('')||'<p>No videos added yet.</p>';
+ $('#adminList').innerHTML=allVideos.map(v=>`
+ <article class="admin-item">
+ <div><b>${safe(v.title)}</b>
+ <small>${safe(v.category)} · ${v.published?'Published':'Draft'} · ${v.youtube_id?'YouTube':'Uploaded file'}</small></div>
+ <div class="admin-actions">
+ <button data-edit="${safe(v.id)}">Edit</button>
+ <button data-delete="${safe(v.id)}">Delete</button>
+ </div>
+ </article>`).join('')||'<p>No videos added yet.</p>';
 
-document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editVideo(b.dataset.edit));
-document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteVideo(b.dataset.delete));
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editVideo(b.dataset.edit));
+ document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteVideo(b.dataset.delete));
 }
 
 function editVideo(id){
-const v=allVideos.find(x=>x.id===id);
-if(!v)return;
-$('#videoId').value=v.id;
-$('#title').value=v.title;
-$('#description').value=v.description||'';
-$('#category').value=v.category;
-$('#published').checked=v.published;
-$('#sourceType').value=v.youtube_id?'youtube':'file';
-toggleSource();
-$('#youtubeUrl').value=v.youtube_id?`https://www.youtube.com/watch?v=${v.youtube_id}`:'';
-$('#saveBtn').textContent='Save Changes';
-$('#cancelEdit').hidden=false;
-window.scrollTo({top:0,behavior:'smooth'});
+ const v=allVideos.find(x=>x.id===id);
+ if(!v)return;
+ $('#videoId').value=v.id;
+ $('#title').value=v.title;
+ $('#description').value=v.description||'';
+ $('#category').value=v.category;
+ $('#published').checked=v.published;
+ $('#sourceType').value=v.youtube_id?'youtube':'file';
+ toggleSource();
+ $('#youtubeUrl').value=v.youtube_id?`https://www.youtube.com/watch?v=${v.youtube_id}`:'';
+ $('#saveBtn').textContent='Save Changes';
+ $('#cancelEdit').hidden=false;
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 
 async function deleteVideo(id){
-if(!confirm('Is video ko delete karna hai?'))return;
-const {error}=await sb.from('videos').delete().eq('id',id);
-if(error){msg('#saveStatus',error.message);return;}
-await loadAdmin();
+ if(!confirm('Is video ko delete karna hai?'))return;
+ const {error}=await sb.from('videos').delete().eq('id',id);
+ if(error){msg('#saveStatus',error.message);return;}
+ await loadAdmin();
 }
 
 function resetForm(){
-$('#videoForm').reset();
-$('#videoId').value='';
-$('#saveBtn').textContent='Publish Video';
-$('#cancelEdit').hidden=true;
-toggleSource();
+ $('#videoForm').reset();
+ $('#videoId').value='';
+ $('#saveBtn').textContent='Publish Video';
+ $('#cancelEdit').hidden=true;
+ toggleSource();
 }
 
 function toggleSource(){
-const yt=$('#sourceType').value==='youtube';
-$('#fileFields').hidden=yt;
-$('#youtubeFields').hidden=!yt;
+ const yt=$('#sourceType').value==='youtube';
+ $('#fileFields').hidden=yt;
+ $('#youtubeFields').hidden=!yt;
 }
 
 $('#sourceType').onchange=toggleSource;
 $('#cancelEdit').onclick=resetForm;
 
 $('#loginForm').onsubmit=async e=>{
-e.preventDefault();
-if(!sb)return;
-msg('#loginStatus','Signing in…');
-const {data,error}=await sb.auth.signInWithPassword({
-email:$('#email').value,
-password:$('#password').value
-});
-if(error){msg('#loginStatus',error.message);return;}
-currentUser=data.user;
-$('#loginForm').hidden=true;
-$('#manager').hidden=false;
-await loadAdmin();
+ e.preventDefault();
+ if(!sb)return;
+
+ msg('#loginStatus','Signing in…');
+
+ const {data,error}=await sb.auth.signInWithPassword({
+  email:$('#email').value,
+  password:$('#password').value
+ });
+
+ if(error){msg('#loginStatus',error.message);return;}
+
+ currentUser=data.user;
+ $('#loginForm').hidden=true;
+ $('#forgotBox').hidden=true;
+ $('#manager').hidden=false;
+ await loadAdmin();
 };
 
 $('#logoutBtn').onclick=async()=>{
-await sb.auth.signOut();
-currentUser=null;
-$('#manager').hidden=true;
-$('#loginForm').hidden=false;
+ await sb.auth.signOut();
+ currentUser=null;
+ $('#manager').hidden=true;
+ $('#loginForm').hidden=false;
 };
 
 $('#videoForm').onsubmit=async e=>{
-e.preventDefault();
-if(!sb||!currentUser)return;
+ e.preventDefault();
+ if(!sb||!currentUser)return;
 
-const btn=$('#saveBtn');
-btn.disabled=true;
-msg('#saveStatus','Uploading… Please wait.');
+ const btn=$('#saveBtn');
+ btn.disabled=true;
+ msg('#saveStatus','Uploading… Please wait.');
 
-try{
-const editing=!!$('#videoId').value;
-const id=$('#videoId').value||crypto.randomUUID();
-const isYt=$('#sourceType').value==='youtube';
-let video_url=null,youtube_id=null,thumbnail_url=null;
-const old=allVideos.find(v=>v.id===id);
+ try{
+  const editing=!!$('#videoId').value;
+  const id=$('#videoId').value||crypto.randomUUID();
+  const isYt=$('#sourceType').value==='youtube';
+  let video_url=null,youtube_id=null,thumbnail_url=null;
+  const old=allVideos.find(v=>v.id===id);
 
-if(isYt){
-youtube_id=getYtId($('#youtubeUrl').value);
-if(!youtube_id)throw new Error('Valid YouTube URL enter karein.');
-}else{
-const f=$('#videoFile').files[0];
-if(f){
-if(!['video/mp4','video/webm','video/quicktime'].includes(f.type))throw new Error('MP4, WebM ya MOV video select karein.');
-video_url=await uploadFile(f,'videos');
-}else{
-video_url=old?.video_url||null;
-}
-if(!video_url)throw new Error('Video file select karein.');
-}
+  if(isYt){
+   youtube_id=getYtId($('#youtubeUrl').value);
+   if(!youtube_id)throw new Error('Valid YouTube URL enter karein.');
+  }else{
+   const f=$('#videoFile').files[0];
+   if(f){
+    if(!['video/mp4','video/webm','video/quicktime'].includes(f.type))throw new Error('MP4, WebM ya MOV video select karein.');
+    video_url=await uploadFile(f,'videos');
+   }else{
+    video_url=old?.video_url||null;
+   }
+   if(!video_url)throw new Error('Video file select karein.');
+  }
 
-const thumb=$('#sourceType').value==='youtube'?$('#ytThumbFile').files[0]:$('#thumbFile').files[0];
+  const thumb=$('#sourceType').value==='youtube'?$('#ytThumbFile').files[0]:$('#thumbFile').files[0];
 
-if(thumb){
-thumbnail_url=await uploadFile(thumb,'thumbnails');
-}else{
-thumbnail_url=old?.thumbnail_url||null;
-}
+  if(thumb){
+   thumbnail_url=await uploadFile(thumb,'thumbnails');
+  }else{
+   thumbnail_url=old?.thumbnail_url||null;
+  }
 
-const payload={
-id,
-title:$('#title').value.trim(),
-description:$('#description').value.trim(),
-category:$('#category').value,
-published:$('#published').checked,
-video_url,
-youtube_id,
-thumbnail_url
+  const payload={
+   id,
+   title:$('#title').value.trim(),
+   description:$('#description').value.trim(),
+   category:$('#category').value,
+   published:$('#published').checked,
+   video_url,
+   youtube_id,
+   thumbnail_url
+  };
+
+  const {error}=editing
+   ?await sb.from('videos').update(payload).eq('id',id)
+   :await sb.from('videos').insert(payload);
+
+  if(error)throw error;
+
+  msg('#saveStatus','Video save ho gayi! Website refresh karein.');
+  resetForm();
+  await loadAdmin();
+
+ }catch(err){
+  msg('#saveStatus',err.message||'Upload failed.');
+ }finally{
+  btn.disabled=false;
+ }
 };
 
-const {error}=editing
-?await sb.from('videos').update(payload).eq('id',id)
-:await sb.from('videos').insert(payload);
+// FORGOT PASSWORD INTERFACE
 
-if(error)throw error;
+const forgotBox=document.createElement('section');
+forgotBox.id='forgotBox';
+forgotBox.hidden=true;
+forgotBox.style.padding='16px';
+forgotBox.style.marginTop='15px';
 
-msg('#saveStatus','Video save ho gayi! Website refresh karein.');
-resetForm();
-await loadAdmin();
+forgotBox.innerHTML=`
+ <h2>Forgot Password?</h2>
+ <p>Enter your registered admin email.</p>
+ <input id="resetEmail" type="email" placeholder="Registered email" required>
+ <button type="button" id="sendResetCode">Send Verification Code</button>
+ <p id="resetStatus" aria-live="polite"></p>
 
-}catch(err){
-msg('#saveStatus',err.message||'Upload failed.');
-}finally{
-btn.disabled=false;
-}
+ <div id="verifyArea" hidden>
+  <input id="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit verification code">
+  <input id="newPassword" type="password" placeholder="New password (minimum 8 characters)">
+  <button type="button" id="verifyResetCode">Verify Code & Set Password</button>
+ </div>
+
+ <button type="button" id="cancelReset">Back to Login</button>
+`;
+
+$('#loginForm').insertAdjacentElement('afterend',forgotBox);
+
+const forgotButton=document.createElement('button');
+forgotButton.type='button';
+forgotButton.textContent='Forgot Password?';
+forgotButton.id='forgotButton';
+forgotButton.style.marginTop='10px';
+$('#loginForm').appendChild(forgotButton);
+
+forgotButton.onclick=()=>{
+ forgotBox.hidden=false;
+ $('#loginForm').hidden=true;
+ $('#resetEmail').value=$('#email').value;
+ $('#verifyArea').hidden=true;
+ msg('#resetStatus','');
 };
+
+$('#cancelReset').onclick=()=>{
+ forgotBox.hidden=true;
+ $('#loginForm').hidden=false;
+ $('#verifyArea').hidden=true;
+ $('#resetCode').value='';
+ $('#newPassword').value='';
+ msg('#resetStatus','');
+};
+
+$('#sendResetCode').onclick=async()=>{
+ if(!sb)return;
+
+ const email=$('#resetEmail').value.trim();
+
+ if(!email){
+  msg('#resetStatus','Enter your registered email.');
+  return;
+ }
+
+ const button=$('#sendResetCode');
+ button.disabled=true;
+ msg('#resetStatus','Sending verification code...');
+
+ try{
+  const {error}=await sb.auth.resetPasswordForEmail(email);
+
+  if(error)throw error;
+
+  $('#verifyArea').hidden=false;
+  msg('#resetStatus','Email request sent. Check your inbox for the 6-digit code.');
+ }catch(err){
+  msg('#resetStatus',err.message||'Could not send recovery email.');
+ }finally{
+  button.disabled=false;
+ }
+};
+
+$('#verifyResetCode').onclick=async()=>{
+ if(!sb)return;
+
+ const email=$('#resetEmail').value.trim();
+ const token=$('#resetCode').value.trim();
+ const password=$('#newPassword').value;
+
+ if(!/^\d{6}$/.test(token)){
+  msg('#resetStatus','Enter the 6-digit verification code.');
+  return;
+ }
+
+ if(password.length<8){
+  msg('#resetStatus','New password must be at least 8 characters.');
+  return;
+ }
+
+ const button=$('#verifyResetCode');
+ button.disabled=true;
+ msg('#resetStatus','Verifying code...');
+
+ try{
+  const {error:verifyError}=await sb.auth.verifyOtp({
+   email,
+   token,
+   type:'recovery'
+  });
+
+  if(verifyError)throw verifyError;
+
+  msg('#resetStatus','Code verified. Updating password...');
+
+  const {error:updateError}=await sb.auth.updateUser({
+   password
+  });
+
+  if(updateError)throw updateError;
+
+  await sb.auth.signOut();
+
+  $('#password').value='';
+  $('#email').value=email;
+  $('#forgotBox').hidden=true;
+  $('#loginForm').hidden=false;
+  $('#verifyArea').hidden=true;
+
+  msg('#loginStatus','Password changed successfully! Login with your new password.');
+
+ }catch(err){
+  msg('#resetStatus',err.message||'Password reset failed.');
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// RESTORE ADMIN SESSION
 
 async function restore(){
-if(!sb)return;
-const {data}=await sb.auth.getSession();
-if(data.session){
-currentUser=data.session.user;
-$('#loginForm').hidden=true;
-$('#manager').hidden=false;
-await loadAdmin();
-}
+ if(!sb)return;
+
+ const {data}=await sb.auth.getSession();
+
+ if(data.session){
+  currentUser=data.session.user;
+  $('#loginForm').hidden=true;
+  $('#forgotBox').hidden=true;
+  $('#manager').hidden=false;
+  await loadAdmin();
+ }
 }
 
 restore();
