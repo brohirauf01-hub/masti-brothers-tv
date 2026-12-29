@@ -48,10 +48,21 @@ function getYtId(url = '') {
   }
 }
 
-// UPDATED B2 UPLOAD FUNCTION
+// LIVE B2 UPLOAD PROGRESS SYSTEM
 
 async function uploadFile(file, folder) {
   if (!file) return null;
+
+  const status = $('#saveStatus');
+
+  const formatSize = bytes => {
+    if (bytes < 1024 * 1024) {
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  status.textContent = 'Preparing upload...';
 
   const ext = (file.name.split('.').pop() || 'bin')
     .toLowerCase()
@@ -80,34 +91,80 @@ async function uploadFile(file, folder) {
     throw new Error('B2 upload details missing.');
   }
 
-  let response;
+  return await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const startTime = Date.now();
 
-  try {
-    response = await fetch(data.uploadUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: data.authorizationToken,
-        'X-Bz-File-Name': encodeURIComponent(data.fileName),
-        'Content-Type': file.type || 'application/octet-stream',
-        'X-Bz-Content-Sha1': 'do_not_verify'
-      },
-      body: file
-    });
-  } catch (err) {
-    throw new Error(
-      'B2 Network Error: ' + (err.message || 'Failed to fetch')
+    xhr.open('POST', data.uploadUrl);
+
+    xhr.setRequestHeader(
+      'Authorization',
+      data.authorizationToken
     );
-  }
 
-  if (!response.ok) {
-    const details = await response.text();
-
-    throw new Error(
-      'B2 Error ' + response.status + ': ' + details
+    xhr.setRequestHeader(
+      'X-Bz-File-Name',
+      encodeURIComponent(data.fileName)
     );
-  }
 
-  return 'b2:' + data.fileName;
+    xhr.setRequestHeader(
+      'Content-Type',
+      file.type || 'application/octet-stream'
+    );
+
+    xhr.setRequestHeader(
+      'X-Bz-Content-Sha1',
+      'do_not_verify'
+    );
+
+    xhr.upload.onprogress = event => {
+      if (!event.lengthComputable) return;
+
+      const uploaded = event.loaded;
+      const total = event.total;
+      const percent = Math.min(
+        100,
+        Math.round((uploaded / total) * 100)
+      );
+
+      const elapsed = (Date.now() - startTime) / 1000;
+      const speed = elapsed > 0 ? uploaded / elapsed : 0;
+      const remaining = speed > 0
+        ? (total - uploaded) / speed
+        : 0;
+
+      status.textContent =
+        'Uploading: ' + percent + '% | ' +
+        formatSize(uploaded) + ' / ' +
+        formatSize(total) +
+        ' | Remaining: ' +
+        formatSize(total - uploaded) +
+        ' | Speed: ' + formatSize(speed) + '/sec' +
+        ' | Time left: ' +
+        Math.ceil(remaining) + ' sec';
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        status.textContent = 'Upload complete: 100%';
+        resolve('b2:' + data.fileName);
+      } else {
+        reject(new Error(
+          'B2 Error ' + xhr.status + ': ' + xhr.responseText
+        ));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network error during B2 upload.'));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error('Upload cancelled.'));
+    };
+
+    xhr.send(file);
+  });
 }
 
 async function loadAdmin() {
