@@ -48,6 +48,8 @@ function getYtId(url = '') {
   }
 }
 
+// UPDATED B2 UPLOAD FUNCTION
+
 async function uploadFile(file, folder) {
   if (!file) return null;
 
@@ -55,32 +57,55 @@ async function uploadFile(file, folder) {
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
-  const { data, error } = await sb.functions.invoke('mbtv-b2-upload', {
-    body: {
-      action: 'prepare-upload',
-      folder,
-      extension: ext
+  const { data, error } = await sb.functions.invoke(
+    'mbtv-b2-upload',
+    {
+      body: {
+        action: 'prepare-upload',
+        folder,
+        extension: ext
+      }
     }
-  });
+  );
 
-  if (error) throw error;
-
-  if (!data?.uploadUrl || !data?.fileName || !data?.authorizationToken) {
-    throw new Error('B2 upload preparation failed');
+  if (error) {
+    throw new Error('Upload preparation: ' + error.message);
   }
 
-  const response = await fetch(data.uploadUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: data.authorizationToken,
-      'X-Bz-File-Name': encodeURIComponent(data.fileName),
-      'Content-Type': file.type || 'application/octet-stream',
-      'X-Bz-Content-Sha1': 'do_not_verify'
-    },
-    body: file
-  });
+  if (
+    !data?.uploadUrl ||
+    !data?.fileName ||
+    !data?.authorizationToken
+  ) {
+    throw new Error('B2 upload details missing.');
+  }
 
-  if (!response.ok) throw new Error('Backblaze upload failed');
+  let response;
+
+  try {
+    response = await fetch(data.uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: data.authorizationToken,
+        'X-Bz-File-Name': encodeURIComponent(data.fileName),
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-Bz-Content-Sha1': 'do_not_verify'
+      },
+      body: file
+    });
+  } catch (err) {
+    throw new Error(
+      'B2 Network Error: ' + (err.message || 'Failed to fetch')
+    );
+  }
+
+  if (!response.ok) {
+    const details = await response.text();
+
+    throw new Error(
+      'B2 Error ' + response.status + ': ' + details
+    );
+  }
 
   return 'b2:' + data.fileName;
 }
@@ -291,7 +316,7 @@ $('#videoForm').onsubmit = async e => {
 };
 
 
-// FORGOT PASSWORD - EMAIL RESET LINK
+// FORGOT PASSWORD
 
 const forgotBox = document.createElement('section');
 forgotBox.id = 'forgotBox';
