@@ -4,7 +4,7 @@ const cfg=window.MASTI_CONFIG||{};
 const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.includes('PASTE_')&&!cfg.SUPABASE_ANON_KEY.includes('PASTE_');
 const sb=configured&&window.supabase?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
 
-let videos=[],category='All';
+let videos=[],category='All',hlsPlayer=null;
 const b2Cache=new Map();
 
 $('#year').textContent=new Date().getFullYear();
@@ -39,16 +39,20 @@ async function resolveMedia(value){
  return data.url;
 }
 
+async function loadHlsLibrary(){
+ if(window.Hls)return;
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js';
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error('HLS library load nahi hui'));
+  document.head.appendChild(script);
+ });
+}
+
 async function card(v){
  let thumb=v.thumbnail_url||(v.youtube_id?`https://img.youtube.com/vi/${v.youtube_id}/hqdefault.jpg`:'assets/channel-logo.svg');
-
- try{
-  thumb=await resolveMedia(thumb);
- }catch(e){
-  console.error('Thumbnail error:',e);
-  thumb='assets/channel-logo.svg';
- }
-
+ try{thumb=await resolveMedia(thumb)}catch(e){thumb='assets/channel-logo.svg'}
  return `<article class="video-card">
  <img class="thumb" src="${escapeHtml(thumb)}" alt="">
  <h3>${escapeHtml(v.title)}</h3>
@@ -67,7 +71,6 @@ async function render(){
  }
 
  $('#videoGrid').innerHTML='<p class="empty">Videos load ho rahi hain...</p>';
-
  const cards=await Promise.all(list.map(card));
  $('#videoGrid').innerHTML=cards.join('');
 
@@ -76,8 +79,48 @@ async function render(){
  });
 }
 
+function stopPlayer(){
+ if(hlsPlayer){
+  hlsPlayer.destroy();
+  hlsPlayer=null;
+ }
+}
+
+function qualityMenu(hls){
+ const select=$('#qualitySelect');
+ if(!select)return;
+
+ select.innerHTML='<option value="-1">Auto</option>';
+
+ const levels=hls.levels||[];
+ const choices=[];
+
+ levels.forEach((level,index)=>{
+  const height=level.height||0;
+  if(height&&!choices.some(x=>x.height===height)){
+   choices.push({height,index});
+  }
+ });
+
+ choices.sort((a,b)=>a.height-b.height);
+
+ choices.forEach(item=>{
+  const option=document.createElement('option');
+  option.value=String(item.index);
+  option.textContent=item.height+'p';
+  select.appendChild(option);
+ });
+
+ select.onchange=()=>{
+  hls.currentLevel=Number(select.value);
+ };
+ select.style.display='inline-block';
+}
+
 async function play(v){
  if(!v)return;
+
+ stopPlayer();
 
  const modal=$('#playerModal');
  const frame=$('#youtubeFrame');
@@ -87,27 +130,90 @@ async function play(v){
 
  if(v.youtube_id){
   frame.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube_id)}?autoplay=1&rel=0" title="${escapeHtml(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
- }else if(v.video_url){
-  frame.innerHTML='<p class="empty">Video load ho rahi hai...</p>';
+  return;
+ }
 
-  try{
-   const url=await resolveMedia(v.video_url);
-   frame.innerHTML=`<video controls autoplay playsinline src="${escapeHtml(url)}"></video>`;
-  }catch(e){
-   console.error('Video error:',e);
-   frame.innerHTML='<p class="empty">Video load nahi ho saki. Dobara koshish karein.</p>';
+ if(!v.video_url)return;
+
+ const rawUrl=v.video_url;
+ const isHls=rawUrl.startsWith('hls:')||/\.m3u8($|\?)/i.test(rawUrl);
+
+ frame.innerHTML=`
+ <div class="mbtv-player">
+  <video id="mbtvVideo" controls autoplay playsinline></video>
+  <div class="mbtv-quality">
+   <label for="qualitySelect">Quality:</label>
+   <select id="qualitySelect">
+    <option value="-1">Auto</option>
+   </select>
+  </div>
+ </div>`;
+
+ const video=$('#mbtvVideo');
+ const quality=$('#qualitySelect');
+
+ try{
+  const mediaValue=rawUrl.startsWith('hls:')?rawUrl.slice(4):rawUrl;
+  const url=await resolveMedia(mediaValue);
+
+  if(!isHls){
+   quality.style.display='none';
+   video.src=url;
+   video.play().catch(()=>{});
+   return;
   }
+
+  await loadHlsLibrary();
+
+  if(window.Hls&&Hls.isSupported()){
+   hlsPlayer=new Hls({
+    enableWorker:true,
+    capLevelToPlayerSize:true,
+    startLevel:-1
+   });
+
+   hlsPlayer.loadSource(url);
+   hlsPlayer.attachMedia(video);
+
+   hlsPlayer.on(Hls.Events.MANIFEST_PARSED,()=>{
+    qualityMenu(hlsPlayer);
+    video.play().catch(()=>{});
+   });
+
+   hlsPlayer.on(Hls.Events.ERROR,(event,data)=>{
+    if(data.fatal){
+     console.error('HLS error:',data);
+     frame.querySelector('.mbtv-player').insertAdjacentHTML(
+      'beforeend',
+      '<p class="empty">HLS video load nahi hui. B2 playlist aur segment access check karein.</p>'
+     );
+    }
+   });
+
+  }else if(video.canPlayType('application/vnd.apple.mpegurl')){
+   video.src=url;
+   quality.style.display='none';
+   video.play().catch(()=>{});
+  }else{
+   throw new Error('Is browser mein HLS support nahi hai');
+  }
+
+ }catch(e){
+  console.error('Player error:',e);
+  frame.innerHTML='<p class="empty">Video load nahi ho saki. URL aur storage settings check karein.</p>';
  }
 }
 
 function close(){
+ stopPlayer();
  $('#playerModal').classList.remove('show');
+ $('#playerModal').setAttribute('aria-hidden','true');
  $('#youtubeFrame').innerHTML='';
 }
 
 async function loadVideos(){
  if(!sb){
-  $('#videoGrid').innerHTML='<p class="empty">Website database abhi connect nahi hua. Admin setup ke README mein diye gaye steps complete karne honge.</p>';
+  $('#videoGrid').innerHTML='<p class="empty">Website database abhi connect nahi hua.</p>';
   return;
  }
 
