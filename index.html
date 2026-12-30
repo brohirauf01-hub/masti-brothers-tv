@@ -1,22 +1,159 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Watch Masti Brothers videos and Shorts.">
-<title>Masti Brothers TV</title><link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b16">
+<meta name="description" content="Watch Masti Brothers TV videos and Shorts.">
+<title>Masti Brothers TV — Entertainment Hub</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f5f6fc;--surface:#fff;--text:#17172b;--muted:#777b91;--line:#e8e9f2;--purple:#7655f6}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;transition:.25s}
+body.dark{--bg:#090b16;--surface:#13172a;--text:#f5f4ff;--muted:#a1a5bd;--line:#292d43}
+a{text-decoration:none;color:inherit}
+button,input{font:inherit}
+.top{height:76px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:20px}
+.brand img{width:43px;height:43px;object-fit:contain}
+.brand b{color:var(--purple)}
+.actions{display:flex;align-items:center;gap:12px}
+#themeBtn{height:42px;width:42px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:20px}
+.subscribe{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#7255f6,#a34eea);color:white!important;border:0;border-radius:12px;padding:13px 20px;font-weight:800}
+.hero{margin:30px auto 25px;width:90%;max-width:1400px;min-height:300px;padding:45px 6%;border-radius:27px;background:radial-gradient(circle at 85% 20%,#7857e9 0,transparent 33%),linear-gradient(120deg,#17152f,#28204d 65%,#443078);color:white;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:300px;height:300px;border:1px solid #ffffff22;border-radius:50%;right:10%;top:10%;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff05}
+.hero>div{position:relative;z-index:1;max-width:620px}
+.eyebrow{font-size:12px;letter-spacing:4px;color:#c6baff;font-weight:800}
+.hero h1{font-size:clamp(34px,5vw,60px);line-height:1.05;margin:15px 0}
+.hero p{color:#e0dafa;line-height:1.7}
+.hero .subscribe{margin-top:12px;background:white;color:#37216f!important}
+.hero-logo{width:190px;height:190px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 15px 30px #0007)}
+main{max-width:1400px;width:90%;margin:35px auto}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:32px 0 18px}
+.section-heading h2{font-size:24px;margin:0}
+.section-heading p{color:var(--muted);margin:7px 0}
+.tabs{display:flex;gap:10px;overflow:auto;padding:4px 0 15px}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:11px 20px;border-radius:30px;font-weight:700;white-space:nowrap}
+.tabs button.active{background:var(--purple);border-color:var(--purple);color:white}
+.tools{display:flex;align-items:center;gap:13px;margin:12px 0 24px}
+#search{flex:1;min-width:0;padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);outline:none}
+#search:focus{border-color:var(--purple)}
+.tools>a{padding:13px 18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.video-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;overflow:hidden;transition:.25s;box-shadow:0 5px 20px #17152a08}
+.video-card:hover{transform:translateY(-5px);box-shadow:0 15px 35px #17152a18}
+.video-card .thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222}
+.video-card h3{font-size:17px;line-height:1.4;margin:14px 4px 6px}
+.video-desc{color:var(--muted);font-size:13px;line-height:1.5;margin:5px 4px 13px}
+.video-card button{width:100%;padding:12px;border:0;border-radius:11px;background:linear-gradient(120deg,#7255f6,#a34eea);color:white;font-weight:800}
+.empty{grid-column:1/-1;padding:25px;background:var(--surface);border:1px solid var(--line);border-radius:15px;color:var(--muted);text-align:center}
+footer{margin-top:65px;padding:35px 5%;background:var(--surface);border-top:1px solid var(--line);text-align:center;color:var(--muted)}
+footer div{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:15px}
+footer a:hover{color:var(--purple)}
+.modal{display:none;position:fixed;inset:0;background:#050610ed;z-index:30;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-box{width:min(950px,100%);background:#171a2b;padding:15px;border-radius:18px;position:relative}
+.close{position:absolute;right:10px;top:10px;z-index:2;background:#292d43;color:white;border:0;border-radius:50%;width:40px;height:40px;font-size:20px}
+.frame{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.frame iframe,.frame video{width:100%;height:100%;border:0;border-radius:10px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-logo{width:145px;height:145px}}
+@media(max-width:600px){
+ .top{height:65px;padding:0 4%}
+ .brand{font-size:16px;gap:7px}
+ .brand img{width:35px;height:35px}
+ .subscribe{padding:11px 13px;font-size:13px}
+ .hero{width:92%;min-height:270px;padding:28px 22px;margin-top:18px;border-radius:20px}
+ .hero h1{font-size:37px}
+ .hero-logo{width:90px;height:90px;position:absolute;right:10px;bottom:15px;opacity:.7}
+ .hero>div{max-width:100%}
+ main{width:92%;margin:25px auto}
+ .section-heading h2{font-size:21px}
+ .grid{grid-template-columns:1fr;gap:16px}
+ .video-card{padding:10px}
+ .tools{gap:8px}
+ #search{padding:13px}
+ .tools>a{padding:12px}
+ footer{padding-bottom:90px}
+}
+[hidden]{display:none!important}
+</style>
 </head>
-<body>
+
+<body class="dark">
+
 <header class="top">
-  <a class="brand" href="#"><img src="assets/channel-logo.svg" alt="Masti Brothers logo"><span>Masti Brothers <b>TV</b></span></a>
-  <div class="actions"><button id="themeBtn" aria-label="Toggle dark mode">☾</button><a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">Subscribe</a></div>
+ <a class="brand" href="#">
+  <img src="assets/channel-logo.svg" alt="Masti Brothers logo">
+  <span>Masti Brothers <b>TV</b></span>
+ </a>
+ <div class="actions">
+  <button id="themeBtn" aria-label="Toggle dark mode">☾</button>
+  <a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">Subscribe ↗</a>
+ </div>
 </header>
-<section class="hero"><div><p class="eyebrow">WELCOME TO</p><h1>Masti Brothers TV</h1><p>Videos, Shorts aur entertainment — sab aik jagah.</p><a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">Visit YouTube Channel</a></div><img class="hero-logo" src="assets/channel-logo.svg" alt=""></section>
-<nav class="tabs" aria-label="Video categories"><button class="active" data-cat="All">All</button><button data-cat="Videos">Videos</button><button data-cat="Shorts">Shorts</button></nav>
-<section class="tools"><input id="search" placeholder="Search videos..." aria-label="Search videos"><a href="admin.html">Admin</a></section>
-<main><div id="videoGrid" class="grid"><p class="empty">Abhi videos add nahi ki gayi. Admin page se YouTube video add karein.</p></div></main>
-<footer><p>© <span id="year"></span> Masti Brothers TV</p><div><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
-<div id="playerModal" class="modal" aria-hidden="true"><div class="modal-box"><button id="closePlayer" class="close">✕</button><div id="youtubeFrame" class="frame"></div></div></div>
+
+<section class="hero">
+ <div>
+  <p class="eyebrow">WELCOME TO OUR WORLD</p>
+  <h1>Masti Brothers TV</h1>
+  <p>Entertainment, amazing videos aur Shorts — sab aik jagah. Watch something amazing today!</p>
+  <a class="subscribe" href="https://www.youtube.com/@MastiBrothers-u9i" target="_blank" rel="noopener">▶ Explore Our Channel</a>
+ </div>
+ <img class="hero-logo" src="assets/channel-logo.svg" alt="Masti Brothers TV">
+</section>
+
+<main>
+ <div class="section-heading">
+  <div>
+   <h2>Explore Videos ✨</h2>
+   <p>Discover our latest entertainment.</p>
+  </div>
+ </div>
+
+ <nav class="tabs" aria-label="Video categories">
+  <button class="active" data-cat="All">All Videos</button>
+  <button data-cat="Videos">Videos</button>
+  <button data-cat="Shorts">Shorts</button>
+ </nav>
+
+ <section class="tools">
+  <input id="search" placeholder="⌕  Search videos..." aria-label="Search videos">
+  <a href="admin.html">Admin ↗</a>
+ </section>
+
+ <div class="section-heading">
+  <h2>Latest Uploads</h2>
+ </div>
+
+ <section id="videoGrid" class="grid">
+  <p class="empty">Videos load ho rahi hain...</p>
+ </section>
+</main>
+
+<footer>
+ <strong>Masti Brothers <span style="color:#8b6cff">TV</span></strong>
+ <p>Entertainment for everyone.</p>
+ <div>
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+ </div>
+ <p>© <span id="year"></span> Masti Brothers TV</p>
+</footer>
+
+<div id="playerModal" class="modal" aria-hidden="true">
+ <div class="modal-box">
+  <button id="closePlayer" class="close" aria-label="Close player">✕</button>
+  <div id="youtubeFrame" class="frame"></div>
+ </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
