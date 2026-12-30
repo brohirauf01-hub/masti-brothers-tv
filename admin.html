@@ -1,45 +1,279 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Masti Brothers TV — Admin</title><link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>Masti Brothers TV — Admin Studio</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090d18;color:#edf2ff;
+ font-family:Arial,sans-serif;
+}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit}
+.top{
+ height:70px;padding:0 5%;display:flex;
+ align-items:center;justify-content:space-between;
+ background:#10182a;border-bottom:1px solid #26334d;
+ position:sticky;top:0;z-index:5
+}
+.brand{font-size:20px;font-weight:800}
+.brand b{color:#8b7cff}
+.subscribe{
+ background:linear-gradient(120deg,#725cff,#a14dff);
+ color:white;border:0;border-radius:10px;
+ padding:12px 19px;font-weight:bold;cursor:pointer;
+ display:inline-block
+}
+.admin-main{max-width:1250px;margin:auto;padding:35px 22px}
+.heading{margin-bottom:25px}
+.heading h1{font-size:30px;margin:0 0 8px}
+.muted{color:#91a0bc;line-height:1.6}
+.login-wrap{max-width:440px;margin:55px auto}
+.panel{
+ background:#121b2e;border:1px solid #263653;
+ border-radius:18px;padding:25px;
+ box-shadow:0 15px 45px #0005
+}
+.panel h2{margin-top:0}
+input:not([type=checkbox]),textarea,select{
+ width:100%;padding:13px 14px;
+ background:#0b1323;color:white;
+ border:1px solid #33425f;border-radius:10px;
+ outline:none;margin-top:7px
+}
+input:focus,textarea:focus,select:focus{
+ border-color:#8b7cff
+}
+label{font-size:14px;color:#c4cee2;font-weight:600}
+.field{margin:17px 0}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+#manager{margin-top:25px}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:22px}
+.sidebar{
+ background:#121b2e;border:1px solid #263653;
+ border-radius:16px;padding:18px;height:max-content;
+ position:sticky;top:90px
+}
+.side-title{font-size:12px;color:#8796b3;margin:5px 10px 15px}
+.side-link{
+ display:block;padding:13px 12px;border-radius:9px;
+ color:#b9c5dc;margin:5px 0
+}
+.side-link:hover{background:#26314a;color:white}
+.content{min-width:0}
+.section-title{
+ display:flex;align-items:center;
+ justify-content:space-between;gap:12px;
+ flex-wrap:wrap;margin-bottom:18px
+}
+.section-title h2{margin:0}
+.upload-panel{margin-bottom:28px}
+#published{width:18px;height:18px;accent-color:#8875ff}
+.publish-label{display:flex;align-items:center;gap:10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.secondary{
+ background:#26334d;color:white;border:1px solid #3a4965;
+ padding:12px 17px;border-radius:10px
+}
+#adminList{display:grid;gap:12px}
+.admin-item{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:15px;flex-wrap:wrap;
+ background:#121b2e;border:1px solid #263653;
+ padding:17px;border-radius:13px
+}
+.admin-item small{display:block;color:#91a0bc;margin-top:7px}
+.admin-actions{display:flex;gap:8px}
+.admin-actions button{
+ padding:9px 13px;border-radius:8px;
+ background:#26334d;color:white;border:0
+}
+#saveStatus,#loginStatus,#resetStatus{
+ color:#a99aff;line-height:1.6;overflow-wrap:anywhere
+}
+.empty{
+ background:#261e35;border:1px solid #55417a;
+ padding:15px;border-radius:10px;color:#e0d4ff
+}
+footer{text-align:center;color:#71809d;padding:30px 10px}
+@media(max-width:750px){
+ .admin-main{padding:24px 14px}
+ .layout{grid-template-columns:1fr}
+ .sidebar{position:static;display:flex;overflow-x:auto;gap:5px}
+ .side-title{display:none}
+ .side-link{white-space:nowrap}
+ .heading h1{font-size:25px}
+ .panel{padding:18px}
+ .admin-item{align-items:flex-start}
+}
+[hidden]{display:none!important}
+</style>
 </head>
+
 <body>
-<header class="top"><a class="brand" href="index.html">Masti Brothers <b>TV</b> — Admin</a><a class="subscribe" href="index.html">View Site</a></header>
+
+<header class="top">
+ <a class="brand" href="index.html">MASTI BROTHERS <b>TV</b></a>
+ <a class="subscribe" href="index.html">View Website ↗</a>
+</header>
+
 <main class="admin-main">
-<h1>Admin Panel</h1>
-<p id="setupWarning" class="empty" hidden>Supabase abhi connect nahi hua. Pehle config.js mein Project URL aur anon public key set karein.</p>
-<form id="loginForm" class="video-card" style="padding:18px">
-<h2>Admin Login</h2>
-<p><input id="email" type="email" required autocomplete="username" placeholder="Admin email" style="padding:12px;width:100%"></p>
-<p><input id="password" type="password" required autocomplete="current-password" placeholder="Password" style="padding:12px;width:100%"></p>
-<button class="subscribe" type="submit">Login</button><p id="loginStatus" role="status"></p>
+
+<div class="heading">
+ <h1>Admin Studio</h1>
+ <p class="muted">Manage your videos and channel content.</p>
+</div>
+
+<p id="setupWarning" class="empty" hidden>
+ Supabase is not connected. Please check config.js settings.
+</p>
+
+<div class="login-wrap">
+<form id="loginForm" class="panel">
+ <h2>Welcome Back 👋</h2>
+ <p class="muted">Sign in to manage Masti Brothers TV.</p>
+
+ <div class="field">
+  <label for="email">Admin Email</label>
+  <input id="email" type="email" required autocomplete="username" placeholder="Enter your email">
+ </div>
+
+ <div class="field">
+  <label for="password">Password</label>
+  <input id="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+ </div>
+
+ <button class="subscribe" type="submit" style="width:100%">Login to Dashboard</button>
+ <p id="loginStatus" role="status"></p>
 </form>
+</div>
+
 <section id="manager" hidden>
-<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2>Manage Videos</h2><button id="logoutBtn" type="button">Logout</button></div>
-<form id="videoForm" class="video-card" style="padding:18px">
-<input id="videoId" type="hidden">
-<p><label for="title">Video title</label><input id="title" required maxlength="160" placeholder="Video title" style="padding:12px;width:100%"></p>
-<p><label for="description">Description</label><textarea id="description" rows="3" maxlength="3000" placeholder="Video description" style="padding:12px;width:100%"></textarea></p>
-<p><label for="category">Category</label><select id="category" style="padding:12px"><option>Videos</option><option>Shorts</option></select></p>
-<p><label for="sourceType">Video source</label><select id="sourceType" style="padding:12px"><option value="file">Upload video file</option><option value="youtube">YouTube URL</option></select></p>
-<div id="fileFields">
-<p><label for="videoFile">Video file (MP4, WebM, MOV; max 100 MB)</label><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime"></p>
-<p><label for="thumbFile">Thumbnail (optional)</label><input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp"></p>
+
+<div class="layout">
+
+<aside class="sidebar">
+ <div class="side-title">MAIN MENU</div>
+ <a class="side-link" href="#overview">▦ Dashboard</a>
+ <a class="side-link" href="#upload">＋ Upload Video</a>
+ <a class="side-link" href="#videos">▶ Videos</a>
+ <a class="side-link" href="index.html">↗ View Website</a>
+ <button id="logoutBtn" class="secondary" type="button" style="width:100%;margin-top:15px">Logout</button>
+</aside>
+
+<div class="content" id="overview">
+
+<div class="section-title">
+ <div>
+  <h2>Dashboard</h2>
+  <p class="muted">Your channel management center.</p>
+ </div>
+ <span class="muted">Masti Brothers TV</span>
 </div>
-<div id="youtubeFields" hidden>
-<p><label for="youtubeUrl">YouTube video URL</label><input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." style="padding:12px;width:100%"></p>
-<p><label for="ytThumbFile">Thumbnail (optional)</label><input id="ytThumbFile" type="file" accept="image/jpeg,image/png,image/webp"></p>
-</div>
-<p><label><input id="published" type="checkbox" checked> Publish on public homepage</label></p>
-<button id="saveBtn" class="subscribe" type="submit">Publish Video</button>
-<button id="cancelEdit" type="button" hidden>Cancel edit</button>
-<p id="saveStatus" role="status"></p>
+
+<form id="videoForm" class="panel upload-panel">
+ <div id="upload">
+  <h2>＋ Upload Video</h2>
+  <p class="muted">Add a new video to your channel.</p>
+ </div>
+
+ <input id="videoId" type="hidden">
+
+ <div class="field">
+  <label for="title">Video Title</label>
+  <input id="title" required maxlength="160" placeholder="Enter video title">
+ </div>
+
+ <div class="field">
+  <label for="description">Description</label>
+  <textarea id="description" rows="4" maxlength="3000" placeholder="Write video description"></textarea>
+ </div>
+
+ <div class="field">
+  <label for="category">Category</label>
+  <select id="category">
+   <option>Videos</option>
+   <option>Shorts</option>
+  </select>
+ </div>
+
+ <div class="field">
+  <label for="sourceType">Video Source</label>
+  <select id="sourceType">
+   <option value="file">Upload Video File</option>
+   <option value="youtube">YouTube URL</option>
+  </select>
+ </div>
+
+ <div id="fileFields">
+  <div class="field">
+   <label for="videoFile">Video File (MP4, WebM, MOV)</label>
+   <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+  </div>
+
+  <div class="field">
+   <label for="thumbFile">Thumbnail (Optional)</label>
+   <input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp">
+  </div>
+ </div>
+
+ <div id="youtubeFields" hidden>
+  <div class="field">
+   <label for="youtubeUrl">YouTube Video URL</label>
+   <input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+  </div>
+
+  <div class="field">
+   <label for="ytThumbFile">Thumbnail (Optional)</label>
+   <input id="ytThumbFile" type="file" accept="image/jpeg,image/png,image/webp">
+  </div>
+ </div>
+
+ <div class="field">
+  <label class="publish-label">
+   <input id="published" type="checkbox" checked>
+   Publish on public homepage
+  </label>
+ </div>
+
+ <div class="actions">
+  <button id="saveBtn" class="subscribe" type="submit">Publish Video</button>
+  <button id="cancelEdit" class="secondary" type="button" hidden>Cancel Edit</button>
+ </div>
+
+ <p id="saveStatus" role="status" aria-live="polite"></p>
 </form>
-<h2>Current videos</h2><div id="adminList"></div>
+
+<section id="videos">
+ <div class="section-title">
+  <div>
+   <h2>📺 Current Videos</h2>
+   <p class="muted">Edit or delete your uploaded videos.</p>
+  </div>
+ </div>
+ <div id="adminList">
+  <p class="muted">Loading videos...</p>
+ </div>
 </section>
+
+</div>
+</div>
+</section>
+
 </main>
+
+<footer>© Masti Brothers TV — Admin Studio</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="admin.js"></script>
-</body></html>
+
+</body>
+</html>
