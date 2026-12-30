@@ -1,4 +1,3 @@
-
 const $=s=>document.querySelector(s);
 const cfg=window.MASTI_CONFIG||{};
 const configured=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.includes('PASTE_')&&!cfg.SUPABASE_ANON_KEY.includes('PASTE_');
@@ -23,24 +22,39 @@ function ytId(url=''){
  }catch{return ''}
 }
 
-async function resolveMedia(value){
- if(!value||!value.startsWith('b2:'))return value;
+async function resolveMediaInfo(value){
+ if(!value)return {url:value,authorizationToken:null};
+ if(!value.startsWith('b2:'))return {url:value,authorizationToken:null};
+
  const fileName=value.slice(3);
+
  if(b2Cache.has(fileName))return b2Cache.get(fileName);
+ if(!sb)throw new Error('Supabase connected nahi hai.');
 
  const {data,error}=await sb.functions.invoke('mbtv-b2-upload',{
   body:{action:'download',fileName}
  });
 
  if(error)throw error;
- if(!data?.url)throw new Error('B2 download URL nahi mili');
+ if(!data?.url)throw new Error('B2 download URL nahi mili.');
 
- b2Cache.set(fileName,data.url);
- return data.url;
+ const result={
+  url:data.url,
+  authorizationToken:data.authorizationToken||null
+ };
+
+ b2Cache.set(fileName,result);
+ return result;
+}
+
+async function resolveMedia(value){
+ const result=await resolveMediaInfo(value);
+ return result.url;
 }
 
 async function loadHlsLibrary(){
  if(window.Hls)return;
+
  await new Promise((resolve,reject)=>{
   const script=document.createElement('script');
   script.src='https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js';
@@ -52,7 +66,13 @@ async function loadHlsLibrary(){
 
 async function card(v){
  let thumb=v.thumbnail_url||(v.youtube_id?`https://img.youtube.com/vi/${v.youtube_id}/hqdefault.jpg`:'assets/channel-logo.svg');
- try{thumb=await resolveMedia(thumb)}catch(e){thumb='assets/channel-logo.svg'}
+
+ try{
+  thumb=await resolveMedia(thumb);
+ }catch(e){
+  thumb='assets/channel-logo.svg';
+ }
+
  return `<article class="video-card">
  <img class="thumb" src="${escapeHtml(thumb)}" alt="">
  <h3>${escapeHtml(v.title)}</h3>
@@ -63,7 +83,11 @@ async function card(v){
 
 async function render(){
  const q=$('#search').value.toLowerCase();
- const list=videos.filter(v=>(category==='All'||v.category===category)&&String(v.title).toLowerCase().includes(q));
+
+ const list=videos.filter(v=>
+  (category==='All'||v.category===category)&&
+  String(v.title).toLowerCase().includes(q)
+ );
 
  if(!list.length){
   $('#videoGrid').innerHTML='<p class="empty">Abhi koi published video nahi hai.</p>';
@@ -71,6 +95,7 @@ async function render(){
  }
 
  $('#videoGrid').innerHTML='<p class="empty">Videos load ho rahi hain...</p>';
+
  const cards=await Promise.all(list.map(card));
  $('#videoGrid').innerHTML=cards.join('');
 
@@ -97,6 +122,7 @@ function qualityMenu(hls){
 
  levels.forEach((level,index)=>{
   const height=level.height||0;
+
   if(height&&!choices.some(x=>x.height===height)){
    choices.push({height,index});
   }
@@ -114,6 +140,7 @@ function qualityMenu(hls){
  select.onchange=()=>{
   hls.currentLevel=Number(select.value);
  };
+
  select.style.display='inline-block';
 }
 
@@ -154,7 +181,9 @@ async function play(v){
 
  try{
   const mediaValue=rawUrl.startsWith('hls:')?rawUrl.slice(4):rawUrl;
-  const url=await resolveMedia(mediaValue);
+  const media=await resolveMediaInfo(mediaValue);
+  const url=media.url;
+  const token=media.authorizationToken;
 
   if(!isHls){
    quality.style.display='none';
@@ -166,10 +195,17 @@ async function play(v){
   await loadHlsLibrary();
 
   if(window.Hls&&Hls.isSupported()){
+
    hlsPlayer=new Hls({
     enableWorker:true,
     capLevelToPlayerSize:true,
-    startLevel:-1
+    startLevel:-1,
+
+    xhrSetup:function(xhr){
+     if(token){
+      xhr.setRequestHeader('Authorization',token);
+     }
+    }
    });
 
    hlsPlayer.loadSource(url);
@@ -183,17 +219,20 @@ async function play(v){
    hlsPlayer.on(Hls.Events.ERROR,(event,data)=>{
     if(data.fatal){
      console.error('HLS error:',data);
+
      frame.querySelector('.mbtv-player').insertAdjacentHTML(
       'beforeend',
-      '<p class="empty">HLS video load nahi hui. B2 playlist aur segment access check karein.</p>'
+      '<p class="empty">HLS video load nahi hui. B2 playlist, segments aur CORS settings check karein.</p>'
      );
     }
    });
 
   }else if(video.canPlayType('application/vnd.apple.mpegurl')){
+
    video.src=url;
    quality.style.display='none';
    video.play().catch(()=>{});
+
   }else{
    throw new Error('Is browser mein HLS support nahi hai');
   }
@@ -217,7 +256,11 @@ async function loadVideos(){
   return;
  }
 
- const {data,error}=await sb.from('videos').select('*').eq('published',true).order('created_at',{ascending:false});
+ const {data,error}=await sb
+  .from('videos')
+  .select('*')
+  .eq('published',true)
+  .order('created_at',{ascending:false});
 
  if(error){
   $('#videoGrid').innerHTML='<p class="empty">Videos load nahi ho sakin. Database settings check karein.</p>';
@@ -240,16 +283,26 @@ $('#search').addEventListener('input',render);
 document.querySelectorAll('[data-cat]').forEach(b=>{
  b.onclick=()=>{
   category=b.dataset.cat;
-  document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('active',x===b));
+
+  document.querySelectorAll('[data-cat]').forEach(x=>{
+   x.classList.toggle('active',x===b);
+  });
+
   render();
  };
 });
 
 $('#themeBtn').onclick=()=>{
  document.body.classList.toggle('dark');
- localStorage.setItem('mbtv_dark',document.body.classList.contains('dark')?'1':'0');
+
+ localStorage.setItem(
+  'mbtv_dark',
+  document.body.classList.contains('dark')?'1':'0'
+ );
 };
 
-if(localStorage.getItem('mbtv_dark')==='1')document.body.classList.add('dark');
+if(localStorage.getItem('mbtv_dark')==='1'){
+ document.body.classList.add('dark');
+}
 
 loadVideos();
